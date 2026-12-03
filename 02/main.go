@@ -12,12 +12,10 @@ const (
 )
 
 func main() {
-	data, err := read_file()
+	instructions, err := read_file()
 	if err != nil {
 		fmt.Printf("%sERROR: Failed to read file.\n%s", RED, NORMAL)
 	}
-
-	instructions := []rune(data)
 
 	//	SOLUTION
 	solution, err := solve(instructions)
