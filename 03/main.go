@@ -39,6 +39,7 @@ func main() {
 	fmt.Printf("%sSOLUTION 2:\t%v\n%s", GREEN, solution, NORMAL)
 }
 
+// I know I know. I can't be bothered to find a better solution
 func solve(grid *Grid) uint {
 	var solution uint
 	t := grid.trees

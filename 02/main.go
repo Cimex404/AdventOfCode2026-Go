@@ -54,6 +54,7 @@ func solve(instructions []rune) (uint16, error) {
 	return step_cnt, nil
 }
 
+// Kinda proud of myself for this one
 func solve2(instructions []rune) (uint16, error) {
 	return uint16(len(instructions)*6 - 5), nil
 }
