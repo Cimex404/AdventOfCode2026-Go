@@ -55,19 +55,5 @@ func solve(instructions []rune) (uint16, error) {
 }
 
 func solve2(instructions []rune) (uint16, error) {
-	var steps = []rune{'r', 'o', 'y', 'g', 'b', 'v'}
-	var step_cnt uint16
-	color_map := make(map[rune]uint16)
-
-	for _, instruction := range instructions {
-		color_map[instruction]++
-	}
-
-	for _, step := range steps {
-		step_cnt += 6 * color_map[step]
-	}
-
-	step_cnt -= 5
-
-	return step_cnt, nil
+	return uint16(len(instructions)*6 - 5), nil
 }
