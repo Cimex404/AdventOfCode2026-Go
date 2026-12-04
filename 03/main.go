@@ -24,18 +24,10 @@ func main() {
 
 	//	SOLUTION
 	solution := solve(grid)
-	if err != nil {
-		fmt.Printf("%sERROR: Failed to solve.\n%s", RED, NORMAL)
-	}
-
 	fmt.Printf("%sSOLUTION:\t%v\n%s", GREEN, solution, NORMAL)
 
 	//	SOLUTION 2
 	solution = solve2(grid)
-	if err != nil {
-		fmt.Printf("%sERROR: Failed to solve.\n%s", RED, NORMAL)
-	}
-
 	fmt.Printf("%sSOLUTION 2:\t%v\n%s", GREEN, solution, NORMAL)
 }
 

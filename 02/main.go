@@ -18,23 +18,15 @@ func main() {
 	}
 
 	//	SOLUTION
-	solution, err := solve(instructions)
-	if err != nil {
-		fmt.Printf("%sERROR: Failed to solve.\n%s", RED, NORMAL)
-	}
-
+	solution := solve(instructions)
 	fmt.Printf("%sSOLUTION:\t%v\n%s", GREEN, solution, NORMAL)
 
 	//	SOLUTION 2
-	solution, err = solve2(instructions)
-	if err != nil {
-		fmt.Printf("%sERROR: Failed to solve.\n%s", RED, NORMAL)
-	}
-
+	solution = solve2(instructions)
 	fmt.Printf("%sSOLUTION 2:\t%v\n%s", GREEN, solution, NORMAL)
 }
 
-func solve(instructions []rune) (uint16, error) {
+func solve(instructions []rune) uint16 {
 	var steps = []rune{'r', 'o', 'y', 'g', 'b', 'v', 'r', 'o', 'y', 'g', 'b', 'v'}
 	var step_cnt uint16
 	current := 'r'
@@ -51,10 +43,11 @@ func solve(instructions []rune) (uint16, error) {
 		current = instruction
 	}
 
-	return step_cnt, nil
+	return step_cnt
 }
 
 // Kinda proud of myself for this one
-func solve2(instructions []rune) (uint16, error) {
-	return uint16(len(instructions)*6 - 5), nil
+// (note: this only works if there is at least one occurance of each color in the input)
+func solve2(instructions []rune) uint16 {
+	return uint16(len(instructions)*6 - 5)
 }
