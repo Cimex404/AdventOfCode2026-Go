@@ -28,6 +28,7 @@ func main() {
 	operations, err := read_file()
 	if err != nil {
 		fmt.Printf("%sERROR: Failed to read file.\n%s", RED, NORMAL)
+		return
 	}
 
 	//	SOLUTION

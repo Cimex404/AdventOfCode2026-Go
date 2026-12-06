@@ -32,12 +32,12 @@ func read_file() ([]*Operation, error) {
 
 			n, err = strconv.Atoi(parts[0])
 			if err != nil {
-				return nil, fmt.Errorf("invalid number in %q: %w", token, err)
+				return nil, fmt.Errorf("%sERROR: Invalid number in %q: %w\n%s", RED, token, err, NORMAL)
 			}
 
 			r, err = strconv.Atoi(parts[1])
 			if err != nil {
-				return nil, fmt.Errorf("invalid replacement in %q: %w", token, err)
+				return nil, fmt.Errorf("%sERROR: Invalid replacement in %q: %w\n%s", RED, token, err, NORMAL)
 			}
 
 		case strings.HasPrefix(op, "*"):
@@ -59,7 +59,7 @@ func read_file() ([]*Operation, error) {
 		}
 
 		if err != nil {
-			return nil, fmt.Errorf("invalid operation %q: %w", token, err)
+			return nil, fmt.Errorf("%sERROR: Invalid operation %q: %w\n%s", RED, token, err, NORMAL)
 		}
 
 		operations = append(operations, &Operation{

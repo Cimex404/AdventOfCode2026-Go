@@ -15,6 +15,7 @@ func main() {
 	data, err := read_file()
 	if err != nil {
 		fmt.Printf("%sERROR: Failed to read file.\n%s", RED, NORMAL)
+		return
 	}
 
 	solution := solve(data)
@@ -24,6 +25,7 @@ func main() {
 	data, err = read_file2()
 	if err != nil {
 		fmt.Printf("%sERROR: Failed to read file.\n%s", RED, NORMAL)
+		return
 	}
 
 	solution = solve2(data)

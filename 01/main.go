@@ -21,6 +21,7 @@ func main() {
 	data, err := read_file()
 	if err != nil {
 		fmt.Printf("%sERROR: Failed to read file.\n%s", RED, NORMAL)
+		return
 	}
 
 	ids := create_id_map(data)
@@ -29,6 +30,7 @@ func main() {
 	solution, err := solve(ids)
 	if err != nil {
 		fmt.Printf("%sERROR: Failed to solve.\n%s", RED, NORMAL)
+		return
 	}
 
 	fmt.Printf("%sSOLUTION:\t%v\n%s", GREEN, solution, NORMAL)
@@ -37,6 +39,7 @@ func main() {
 	solution, err = solve2(ids)
 	if err != nil {
 		fmt.Printf("%sERROR: Failed to solve.\n%s", RED, NORMAL)
+		return
 	}
 
 	fmt.Printf("%sSOLUTION 2:\t%v\n%s", GREEN, solution, NORMAL)
