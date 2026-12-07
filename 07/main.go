@@ -1,7 +1,6 @@
 package main
 
 import (
-	"errors"
 	"fmt"
 	"math"
 	"sort"
@@ -29,7 +28,7 @@ func main() {
 	//	SOLUTION
 	solution, err := solve(equations, "SHOVEL")
 	if err != nil {
-		fmt.Printf("%sERROR: Failed to solve.\n%s", RED, NORMAL)
+		fmt.Printf("%sERROR: Failed to solve: %v\n%s", RED, err, NORMAL)
 		return
 	}
 
@@ -38,105 +37,149 @@ func main() {
 	//	SOLUTION 2
 	solution, err = solve(equations, "X")
 	if err != nil {
-		fmt.Printf("%sERROR: Failed to solve.\n%s", RED, NORMAL)
+		fmt.Printf("%sERROR: Failed to solve: %v\n%s", RED, err, NORMAL)
 		return
 	}
 
 	fmt.Printf("%sSOLUTION 2:\t%v\n%s", GREEN, solution, NORMAL)
 }
 
-func solve(equations []*Equation, target string) (string, error) {
-	vars := make(map[string]bool)
+func collectVariables(equations []*Equation) []string {
+	variables := make(map[string]bool)
+
 	for _, eq := range equations {
-		for v := range eq.coeffs {
-			vars[v] = true
+		for id := range eq.coeffs {
+			variables[id] = true
 		}
 	}
 
-	ids := make([]string, 0, len(vars))
-	for v := range vars {
-		ids = append(ids, v)
+	ids := make([]string, 0, len(variables))
+
+	for id := range variables {
+		ids = append(ids, id)
 	}
 
 	sort.Strings(ids)
 
-	varIndex := make(map[string]int, len(ids))
+	return ids
+}
+
+func buildMatrix(equations []*Equation, ids []string) [][]float64 {
+	n := len(ids)
+
+	varIndex := make(map[string]int, n)
 	for i, id := range ids {
 		varIndex[id] = i
 	}
 
-	n := len(ids)
-
 	matrix := make([][]float64, len(equations))
+
 	for i, eq := range equations {
 		row := make([]float64, n+2)
-		for v, c := range eq.coeffs {
-			row[varIndex[v]] = c
+
+		for id, coefficient := range eq.coeffs {
+			row[varIndex[id]] = coefficient
 		}
 
 		row[n] = eq.x
 		row[n+1] = eq.y
+
 		matrix[i] = row
 	}
 
-	pivot := 0
+	return matrix
+}
+
+func gaussianElimination(matrix [][]float64, ids []string) map[string]int {
 	pivotRows := make(map[string]int)
+	pivot := 0
+	n := len(ids)
 
 	for col, id := range ids {
-		sel := -1
-		for r := pivot; r < len(matrix); r++ {
-			if matrix[r][col] != 0 {
-				sel = r
-				break
-			}
-		}
+		selected := findPivot(matrix, pivot, col)
 
-		if sel == -1 {
+		if selected == -1 {
 			continue
 		}
 
-		matrix[pivot], matrix[sel] = matrix[sel], matrix[pivot]
-
-		div := matrix[pivot][col]
-		for c := col; c < n+2; c++ {
-			matrix[pivot][c] /= div
-		}
-
-		for r := range matrix {
-			if r != pivot && matrix[r][col] != 0 {
-				factor := matrix[r][col]
-				for c := col; c < n+2; c++ {
-					matrix[r][c] -= factor * matrix[pivot][c]
-				}
-			}
-		}
+		matrix[pivot], matrix[selected] = matrix[selected], matrix[pivot]
+		normalizeRow(matrix, pivot, col, n+2)
+		eliminateColumn(matrix, pivot, col, n+2)
 
 		pivotRows[id] = pivot
 		pivot++
 	}
 
+	return pivotRows
+}
+
+func findPivot(matrix [][]float64, start, col int) int {
+	for row := start; row < len(matrix); row++ {
+		if matrix[row][col] != 0 {
+			return row
+		}
+	}
+
+	return -1
+}
+
+func normalizeRow(matrix [][]float64, row, col, width int) {
+	divisor := matrix[row][col]
+
+	for c := range width {
+		matrix[row][c] /= divisor
+	}
+}
+
+func eliminateColumn(matrix [][]float64, pivot, col, width int) {
+	for row := range matrix {
+		if row == pivot {
+			continue
+		}
+
+		factor := matrix[row][col]
+
+		for c := range width {
+			matrix[row][c] -= factor * matrix[pivot][c]
+		}
+	}
+}
+
+func checkConsistency(matrix [][]float64, n int) error {
 	for _, row := range matrix {
 		allZero := true
-		for c := range row {
-			if row[c] != 0 {
+
+		for col := range n {
+			if row[col] != 0 {
 				allZero = false
 				break
 			}
 		}
+
 		if allZero && (row[n] != 0 || row[n+1] != 0) {
-			return "", errors.New("inconsistent equations")
+			return fmt.Errorf("inconsistent equations")
 		}
+	}
+
+	return nil
+}
+
+func extractSolution(matrix [][]float64, ids []string, pivotRows map[string]int, target string) (string, error) {
+	n := len(ids)
+
+	targetCol := sort.SearchStrings(ids, target)
+	if targetCol == n || ids[targetCol] != target {
+		return "", fmt.Errorf("target is underdetermined")
 	}
 
 	targetRow, ok := pivotRows[target]
 	if !ok {
-		return "", errors.New("target is underdetermined")
+		return "", fmt.Errorf("target is underdetermined")
 	}
 
-	targetCol := varIndex[target]
-	for c := range n {
-		if c != targetCol && matrix[targetRow][c] != 0 {
-			return "", errors.New("target is underdetermined")
+	for col := range n {
+		if pivotRows[ids[col]] == -1 && matrix[targetRow][col] != 0 {
+			return "", fmt.Errorf("target is underdetermined")
 		}
 	}
 
@@ -144,4 +187,16 @@ func solve(equations []*Equation, target string) (string, error) {
 	y := int(math.Round(matrix[targetRow][n+1]))
 
 	return fmt.Sprintf("%d,%d", x, y), nil
+}
+
+func solve(equations []*Equation, target string) (string, error) {
+	ids := collectVariables(equations)
+	matrix := buildMatrix(equations, ids)
+
+	pivotRows := gaussianElimination(matrix, ids)
+	if err := checkConsistency(matrix, len(ids)); err != nil {
+		return "", err
+	}
+
+	return extractSolution(matrix, ids, pivotRows, target)
 }
