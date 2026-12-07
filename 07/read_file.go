@@ -1,105 +1,73 @@
 package main
 
 import (
+	"bufio"
 	"fmt"
 	"os"
-	"strconv"
 	"strings"
 )
 
 const input_file = "input.txt"
 
-func readPlacement(line string) (any, error) {
-	data := &Placement{}
-
-	tokens := strings.Split(line, " ")
-	if len(tokens) != 4 {
-		return nil, ErrTokenCountMismatch
-	}
-
-	position := strings.Split(tokens[3], ",")
-	if len(position) != 2 {
-		return nil, ErrTokenCountMismatch
-	}
-
-	data.id = tokens[0]
-	data.x, _ = strconv.Atoi(position[0])
-	data.y, _ = strconv.Atoi(position[1])
-
-	return data, nil
-}
-
-func readOffset(line string) (any, error) {
-	data := &Offset{}
-
-	tokens := strings.Split(line, " ")
-	if len(tokens) != 5 {
-		return nil, ErrTokenCountMismatch
-	}
-
-	position := strings.Split(tokens[2], ",")
-	if len(position) != 2 {
-		return nil, ErrTokenCountMismatch
-	}
-
-	data.id = tokens[0]
-	data.anchor = tokens[4]
-	data.offset_x, _ = strconv.Atoi(position[0])
-	data.offset_y, _ = strconv.Atoi(position[1])
-
-	return data, nil
-}
-
-func readBetween(line string) (any, error) {
-	data := &Between{}
-
-	tokens := strings.Split(line, " ")
-	if len(tokens) != 6 {
-		return nil, ErrTokenCountMismatch
-	}
-
-	data.id = tokens[0]
-	data.anchor1 = tokens[3]
-	data.anchor2 = tokens[5]
-
-	return data, nil
-}
-
-func read_file() (*Queue[any], []any, error) {
-	data_bytes, err := os.ReadFile(input_file)
+func read_file() ([]*Equation, error) {
+	file, err := os.Open(input_file)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
+	defer file.Close()
 
-	lines := strings.Split(string(data_bytes), "\n")
-	data := NewQueue[any]()
-	inst := make([]any, 0)
-	var parse_line func(string) (any, error)
-
-	for _, line := range lines {
+	var equations []*Equation
+	scanner := bufio.NewScanner(file)
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
 		if line == "" {
 			continue
 		}
 
-		switch {
-		case strings.Contains(line, "is at"):
-			parse_line = readPlacement
-		case strings.Contains(line, "is between"):
-			parse_line = readBetween
-		case strings.Contains(line, "from"):
-			parse_line = readOffset
-		default:
-			return nil, nil, fmt.Errorf("unrecognized line: %q", line)
-		}
-
-		in, err := parse_line(line)
+		eq, err := parse_equation(line)
 		if err != nil {
-			return nil, nil, fmt.Errorf("line %q: %w", line, err)
+			return nil, err
 		}
 
-		data.Enqueue(in)
-		inst = append(inst, in)
+		equations = append(equations, eq)
 	}
 
-	return data, inst, nil
+	if err := scanner.Err(); err != nil {
+		return nil, err
+	}
+
+	return equations, nil
+}
+
+func parse_equation(line string) (*Equation, error) {
+	switch {
+	case strings.Contains(line, "is at"):
+		var id string
+		var x, y float64
+		if _, err := fmt.Sscanf(line, "%s is at %f,%f", &id, &x, &y); err != nil {
+			return nil, err
+		}
+
+		return &Equation{coeffs: map[string]float64{id: 1}, x: x, y: y}, nil
+
+	case strings.Contains(line, "from"):
+		var id, anchor string
+		var dx, dy float64
+		if _, err := fmt.Sscanf(line, "%s is %f,%f from %s", &id, &dx, &dy, &anchor); err != nil {
+			return nil, err
+		}
+
+		return &Equation{coeffs: map[string]float64{id: 1, anchor: -1}, x: dx, y: dy}, nil
+
+	case strings.Contains(line, "is between"):
+		var id, a, b string
+		if _, err := fmt.Sscanf(line, "%s is between %s and %s", &id, &a, &b); err != nil {
+			return nil, err
+		}
+
+		return &Equation{coeffs: map[string]float64{id: 2, a: -1, b: -1}}, nil
+
+	default:
+		return nil, fmt.Errorf("unknown instruction: %s", line)
+	}
 }
